@@ -60,3 +60,9 @@ GET http://localhost:8000/listings/p2?isAdmin=false
 ```
 
 isAdmin=false hides internal notes
+
+
+## Testing
+```bash
+npm run test:e2e
+```
