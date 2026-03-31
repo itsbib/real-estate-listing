@@ -1,65 +1,218 @@
-import Image from "next/image";
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { getListings } from "@/lib/api";
+
+interface Listing {
+  id: string;
+  title: string;
+  price: number;
+  bedrooms: number;
+  bathrooms: number;
+  suburb: string;
+  propertyType: string;
+  agent: { name: string };
+  internalNotes?: string;
+}
 
 export default function Home() {
+  const [listings, setListings] = useState<Listing[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+
+  const [filters, setFilters] = useState({
+    price_min: "",
+    price_max: "",
+    beds: "",
+    baths: "",
+    type: "",
+    suburb: "",
+    keyword: "",
+    page: 1,
+    limit: 5,
+  });
+
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  const fetchListings = async () => {
+    setLoading(true);
+    try {
+      const query: any = { ...filters };
+
+      if (isAdmin) {
+        query.isAdmin = "true";
+      }
+
+      const data = await getListings(query);
+      setListings(data);
+      setHasSearched(true);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setFilters({ ...filters, [e.target.name]: e.target.value, page: 1 });
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    fetchListings();
+  };
+
+  const handleAdminToggle = async () => {
+    const newValue = !isAdmin;
+    setIsAdmin(newValue);
+
+    if (hasSearched) {
+      const query: any = { ...filters };
+      if (newValue) query.isAdmin = "true";
+
+      setLoading(true);
+      const data = await getListings(query);
+      setListings(data);
+      setLoading(false);
+    }
+  };
+
+  const handlePageChange = async (delta: number) => {
+    const newPage = Math.max(1, filters.page + delta);
+    const newFilters = { ...filters, page: newPage };
+    setFilters(newFilters);
+
+    const query: any = { ...newFilters };
+    if (isAdmin) query.isAdmin = "true";
+
+    setLoading(true);
+    const data = await getListings(query);
+    setListings(data);
+    setLoading(false);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="max-w-5xl mx-auto p-6">
+      <h1 className="text-3xl font-bold mb-6 text-center">Property Search</h1>
+
+      <form
+        onSubmit={handleSearch}
+        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mb-6"
+      >
+        <input
+          name="price_min"
+          placeholder="Min Price"
+          value={filters.price_min}
+          onChange={handleChange}
+          className="border p-2 rounded"
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+        <input
+          name="price_max"
+          placeholder="Max Price"
+          value={filters.price_max}
+          onChange={handleChange}
+          className="border p-2 rounded"
+        />
+        <input
+          name="beds"
+          placeholder="Beds"
+          value={filters.beds}
+          onChange={handleChange}
+          className="border p-2 rounded"
+        />
+        <input
+          name="baths"
+          placeholder="Baths"
+          value={filters.baths}
+          onChange={handleChange}
+          className="border p-2 rounded"
+        />
+        <input
+          name="type"
+          placeholder="Type"
+          value={filters.type}
+          onChange={handleChange}
+          className="border p-2 rounded"
+        />
+        <input
+          name="suburb"
+          placeholder="Suburb"
+          value={filters.suburb}
+          onChange={handleChange}
+          className="border p-2 rounded"
+        />
+        <input
+          name="keyword"
+          placeholder="Keyword"
+          value={filters.keyword}
+          onChange={handleChange}
+          className="border p-2 rounded col-span-1 sm:col-span-2 lg:col-span-3"
+        />
+
+        <div className="mb-6">
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isAdmin}
+              onChange={handleAdminToggle}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+            View as Admin
+          </label>
         </div>
-      </main>
+
+        <button className="bg-blue-500 text-white p-2 rounded hover:bg-blue-600 mt-10">
+          Search
+        </button>
+      </form>
+
+      {loading ? (
+        <p className="text-center ">Loading...</p>
+      ) : listings.length === 0 ? (
+        hasSearched && <p className="text-center ">No listings found.</p>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-4">
+          {listings.map((listing) => (
+            <Link
+              key={listing.id}
+              href={`/${listing.id}${isAdmin ? "?isAdmin=true" : ""}`}
+              className="border rounded p-4 hover:shadow"
+            >
+              <h2 className="font-bold text-lg">{listing.title}</h2>
+              <p className="">
+                {listing.suburb} - {listing.propertyType}
+              </p>
+              <p>Price: Rs.{listing.price}</p>
+              <p>
+                Beds: {listing.bedrooms} | Baths: {listing.bathrooms}
+              </p>
+
+              {isAdmin && listing.internalNotes && (
+                <p className="text-red-500 text-sm mt-2">
+                  {listing.internalNotes}
+                </p>
+              )}
+            </Link>
+          ))}
+        </div>
+      )}
+
+      {listings.length > 0 && (
+        <div className="flex justify-center mt-6 gap-4 items-center">
+          <button
+            disabled={filters.page === 1}
+            onClick={() => handlePageChange(-1)}
+            className="px-4 py-2 border rounded disabled:opacity-50"
+          >
+            Previous
+          </button>
+          <span>Page {filters.page}</span>
+          <button
+            onClick={() => handlePageChange(1)}
+            className="px-4 py-2 border rounded"
+          >
+            Next
+          </button>
+        </div>
+      )}
     </div>
   );
 }
