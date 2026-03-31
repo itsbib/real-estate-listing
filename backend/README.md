@@ -4,24 +4,30 @@
 ## Installation
 
 ```bash
-$ npm install
+npm install
+```
+
+## Generating prisma client
+
+```bash
+npm prisma generate
 ```
 
 ## Running the app
 
 ```bash
 # development
-$ npm run start
+npm run start
 
 # watch mode
-$ npm run start:dev
+npm run start:dev
 
 ```
 
 ## DB Seeding
 
 ```bash
-$ npx ts-node prisma/seed.ts
+npx ts-node prisma/seed.ts
 
 #optional for schema changes
 npx prisma migrate dev --name init    # Run migrations
